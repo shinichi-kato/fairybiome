@@ -945,11 +945,11 @@
       "role": 0.1,
       "text": 0.8,
       "target": 0.1,
-      "date": 0,
-      "time": 0,
-      "emo": 0,
-      "facing": 0,
-      "location": 0
+      "date": 0.05,
+      "time": 0.05,
+      "emo": 0.1,
+      "facing": 0.05,
+      "location": 0.1
     },
     "penalty": {
       "role": -5,
