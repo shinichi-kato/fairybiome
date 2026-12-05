@@ -37,11 +37,11 @@ import { siteConfig } from '../../../siteConfig';
 import { useAuth } from '../../auth/AuthProvider';
 import UserPanel from '../../components/Panel/UserPanel';
 
-const AVATARS = ['boy1', 'girl1', 'unknown_user'] as const;
+const AVATARS = ['boy1', 'boy2', 'girl1', 'girl2'] as const;
 
 const DEFAULT_PROFILE = {
   displayName: '名前',
-  avatar: 'unknown_user',
+  avatar: 'boy1',
   backgroundColor: siteConfig.backgroundColorPalette[0],
 };
 

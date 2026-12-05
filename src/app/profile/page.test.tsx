@@ -39,8 +39,8 @@ describe('ProfilePage', () => {
     render(<ProfilePage />);
 
     expect(screen.getByLabelText('表示名')).toHaveProperty('value', '名前');
-    expect(screen.getByRole('radio', { name: /unknown_user/ })).toHaveProperty('checked', true);
-    expect(screen.getByTestId('user-panel').textContent).toBe('unknown_user:#535353');
+    expect(screen.getByRole('radio', { name: /boy1/ })).toHaveProperty('checked', true);
+    expect(screen.getByTestId('user-panel').textContent).toBe('boy1:#535353');
   });
 
   it('updates the chat preview immediately as form values change', () => {
@@ -79,7 +79,7 @@ describe('ProfilePage', () => {
     await waitFor(() => {
       expect(mocks.updateProfile).toHaveBeenCalledWith({
         displayName: '名前',
-        avatar: 'unknown_user',
+        avatar: 'boy1',
         backgroundColor: '#535353',
       });
       expect(mocks.push).toHaveBeenCalledWith('/');
