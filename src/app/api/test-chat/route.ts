@@ -11,7 +11,7 @@ import { EpisodeStorage } from '@/EpisodeStorage/EpisodeStorage';
 
 const BOT_NAME = 'Aurula';
 
-export async function POST(request) {
+export async function POST(request: Request) {
   try {
     const { message } = await request.json();
 
@@ -26,7 +26,7 @@ export async function POST(request) {
     const storage = new EpisodeStorage('test-session');
 
     // メインオーケストレータをロード
-    const orchestrator = await storage.deploy(BOT_NAME, 'main.orchestrator');
+    await storage.deploy(BOT_NAME, 'main.orchestrator');
 
     // 各エピソードのスコアを計算
     const episodeNames = [
@@ -36,11 +36,11 @@ export async function POST(request) {
       'notFound.episode',
       'offstage.episode',
       'school.episode'
-    ];
+    ] as const;
 
-    const allScores = {};
+    const allScores: Record<string, number> = {};
     let highestScore = -Infinity;
-    let selectedEpisode = 'notFound.episode';
+    let selectedEpisode: string = 'notFound.episode';
 
     for (const episodeName of episodeNames) {
       try {
@@ -61,7 +61,7 @@ export async function POST(request) {
     }
 
     // 選択されたエピソードでレスポンスを生成
-    let botMessage = generateResponse(selectedEpisode, message);
+    const botMessage = generateResponse(selectedEpisode);
 
     return Response.json({
       message: botMessage,
@@ -77,7 +77,7 @@ export async function POST(request) {
   } catch (error) {
     console.error('Error in test-chat API:', error);
     return Response.json(
-      { error: error.message },
+      { error: error instanceof Error ? error.message : String(error) },
       { status: 500 }
     );
   }
@@ -87,19 +87,21 @@ export async function POST(request) {
  * エピソードのスコアを計算
  * 簡易版 - 実装は EpisodeStorage の実装に合わせて調整が必要
  */
-function calculateEpisodeScore(userMessage, episode) {
-  if (!episode || !episode.rows) {
+function calculateEpisodeScore(userMessage: string, episode: unknown): number {
+  if (!episode || typeof episode !== 'object' || !('rows' in episode)) {
     return 0;
   }
 
   let maxScore = 0;
+  const rows = (episode as { rows: unknown[] }).rows;
 
-  for (const row of episode.rows) {
-    const content = row.content || '';
-    const keywords = extractKeywords(content);
+  for (const row of rows) {
     
     // ユーザーメッセージに含まれるキーワード数でスコア計算
     let score = 0;
+    const rowObj = row as { content?: string };
+    const content = rowObj.content || '';
+    const keywords = extractKeywords(content);
     for (const keyword of keywords) {
       if (userMessage.includes(keyword)) {
         score += 1;
@@ -110,14 +112,15 @@ function calculateEpisodeScore(userMessage, episode) {
   }
 
   // 基本スコアを加算
-  const baseScore = episode.factor?.amplitude || 1.0;
+  const episodeObj = episode as { factor?: { amplitude?: number } };
+  const baseScore = episodeObj.factor?.amplitude || 1.0;
   return maxScore + baseScore;
 }
 
 /**
  * テキストからキーワードを抽出
  */
-function extractKeywords(text) {
+function extractKeywords(text: string): string[] {
   if (!text) return [];
   
   // 日本語の単語を2文字以上で抽出（簡易版）
@@ -130,8 +133,8 @@ function extractKeywords(text) {
 /**
  * エピソードに応じてレスポンスを生成
  */
-function generateResponse(episodeName, userMessage) {
-  const responses = {
+function generateResponse(episodeName: string): string {
+  const responses: Record<string, string[]> = {
     'greeting.episode': [
       'こんにちは。今日はどんな一日でしたか？',
       'そうですか。もっと詳しく教えてください。',

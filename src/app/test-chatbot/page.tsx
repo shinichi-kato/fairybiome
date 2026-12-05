@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Send, RotateCcw, Download, Eye, EyeOff } from 'lucide-react';
 
 /**
@@ -11,8 +11,24 @@ import { Send, RotateCcw, Download, Eye, EyeOff } from 'lucide-react';
  * - 会話フローの検証
  * - スコアリングの確認
  */
+
+type MessageMetadata = {
+  selectedEpisode?: string;
+  score?: number;
+  allScores?: Record<string, number>;
+  timestamp: Date;
+  error?: boolean;
+};
+
+type Message = {
+  id: number;
+  role: 'user' | 'assistant';
+  content: string;
+  metadata?: MessageMetadata;
+};
+
 export default function TestChatbotDashboard() {
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
       role: 'assistant',
@@ -27,8 +43,8 @@ export default function TestChatbotDashboard() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showMetadata, setShowMetadata] = useState(true);
-  const [selectedTestCase, setSelectedTestCase] = useState(null);
-  const messagesEndRef = useRef(null);
+  const [selectedTestCase, setSelectedTestCase] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // テストケース定義
   const testCases = [
@@ -75,7 +91,7 @@ export default function TestChatbotDashboard() {
   }, [messages]);
 
   // テストケース実行
-  const runTestCase = async (testCase) => {
+  const runTestCase = async (testCase: (typeof testCases)[0]) => {
     setSelectedTestCase(testCase.id);
     setMessages([]);
 
@@ -86,18 +102,20 @@ export default function TestChatbotDashboard() {
   };
 
   // メッセージ送信
-  const sendMessage = async (text = null) => {
+  const sendMessage = async (text: string | null = null) => {
     const userMessage = text || input;
     if (!userMessage.trim()) return;
 
     setIsLoading(true);
 
     // ユーザーメッセージを追加
-    const userMsg = {
+    const userMsg: Message = {
       id: messages.length + 1,
       role: 'user',
       content: userMessage,
-      timestamp: new Date(),
+      metadata: {
+        timestamp: new Date(),
+      }
     };
     setMessages(prev => [...prev, userMsg]);
 
@@ -112,25 +130,28 @@ export default function TestChatbotDashboard() {
       const data = await response.json();
 
       // ボットレスポンスを追加
-      const botMsg = {
+      const botMsg: Message = {
         id: messages.length + 2,
         role: 'assistant',
         content: data.message,
         metadata: {
           selectedEpisode: data.selectedEpisode,
-          score: data.score,
-          allScores: data.allScores,
+          score: data.score as number,
+          allScores: data.allScores as Record<string, number> | undefined,
           timestamp: new Date(),
         }
       };
       setMessages(prev => [...prev, botMsg]);
     } catch (error) {
       console.error('Error sending message:', error);
-      const errorMsg = {
+      const errorMsg: Message = {
         id: messages.length + 2,
         role: 'assistant',
-        content: `エラーが発生しました: ${error.message}`,
-        metadata: { error: true }
+        content: `エラーが発生しました: ${error instanceof Error ? error.message : String(error)}`,
+        metadata: { 
+          error: true,
+          timestamp: new Date(),
+        }
       };
       setMessages(prev => [...prev, errorMsg]);
     } finally {
@@ -161,17 +182,16 @@ export default function TestChatbotDashboard() {
 
   // リセット
   const resetConversation = () => {
-    setMessages([
-      {
-        id: 1,
-        role: 'assistant',
-        content: 'チャットボットテストがリセットされました。',
-        metadata: {
-          selectedEpisode: 'greeting.episode',
-          timestamp: new Date(),
-        }
+    const resetMsg: Message = {
+      id: 1,
+      role: 'assistant',
+      content: 'チャットボットテストがリセットされました。',
+      metadata: {
+        selectedEpisode: 'greeting.episode',
+        timestamp: new Date(),
       }
-    ]);
+    };
+    setMessages([resetMsg]);
     setInput('');
     setSelectedTestCase(null);
   };
@@ -318,18 +338,21 @@ export default function TestChatbotDashboard() {
               <div className="mt-6 pt-4 border-t">
                 <h3 className="font-bold text-sm mb-2 text-gray-800">📊 最後のスコア</h3>
                 <div className="bg-gray-50 p-3 rounded-lg text-xs space-y-1 max-h-48 overflow-y-auto">
-                  {messages[messages.length - 1].metadata?.allScores ? (
-                    Object.entries(messages[messages.length - 1].metadata.allScores).map(([episode, score]) => (
-                      <div key={episode} className="flex justify-between">
-                        <span className="font-mono text-gray-600">{episode}</span>
-                        <span className={`font-bold ${score > 5 ? 'text-green-600' : 'text-gray-600'}`}>
-                          {score.toFixed(2)}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-gray-500">スコア情報なし</p>
-                  )}
+                  {(() => {
+                    const allScores = messages[messages.length - 1].metadata?.allScores;
+                    return allScores && Object.keys(allScores).length > 0 ? (
+                      Object.entries(allScores).map(([episode, score]) => (
+                        <div key={episode} className="flex justify-between">
+                          <span className="font-mono text-gray-600">{episode}</span>
+                          <span className={`font-bold ${score > 5 ? 'text-green-600' : 'text-gray-600'}`}>
+                            {(score as number).toFixed(2)}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-gray-500">スコア情報なし</p>
+                    );
+                  })()}
                 </div>
               </div>
             )}
