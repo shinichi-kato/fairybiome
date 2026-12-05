@@ -1,6 +1,6 @@
 # FairyBiome - A Chat Application with Chatbots
 
-version 0.39
+version 0.40
 
 * ブラウザ内で完結動作可能な軽量チャットボット
 * 専用のチャットルーム

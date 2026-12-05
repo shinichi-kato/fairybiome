@@ -1,7 +1,15 @@
 Change log
 ===========
+# v0.40.0
+## Added
+* ユーザ用のアバター追加
+* テスト用API追加
+
 # v0.39.0
+## Added
 * ログ出力機能
+* Orchestratorにパートの繰り返しを抑制する機構を追加
+* EmoGeologyにキャンセル動作を追加
 
 ## Added
 * 
