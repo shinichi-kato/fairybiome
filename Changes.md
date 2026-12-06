@@ -1,5 +1,8 @@
 Change log
 ===========
+# v0.40.2
+* websocket-driver, cross-spawn, fast-xml-parser bumped
+
 # v0.40.1
 ## Changed
 * next.jsのアップグレード
